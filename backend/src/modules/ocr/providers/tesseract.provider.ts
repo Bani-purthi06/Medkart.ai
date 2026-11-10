@@ -5,14 +5,14 @@ import { createWorker } from "tesseract.js";
  * Returns raw extracted text — no cleanup/structuring here,
  * that happens in postprocess/ and later in the structuring module.
  */
-export async function extractTextFromImage(imageBuffer: Buffer): Promise<string> {
+export async function extractTextFromImage(imageBuffer: Buffer): Promise<{ text: string; confidence: number }> {
   const worker = await createWorker("eng");
 
   try {
     const {
-      data: { text },
+      data: { text, confidence },
     } = await worker.recognize(imageBuffer);
-    return text;
+    return { text, confidence };
   } finally {
     await worker.terminate();
   }

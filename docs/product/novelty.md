@@ -1,3 +1,8 @@
+Novelty & Competitive Positioning
+Summary
+Medkart.ai's novelty is not "medicine price comparison" as a category — that category is well served in India. The novelty is combining price-anomaly detection against a regulatory benchmark (NPPA) with drug-interaction safety checking, inside the same prescription-to-comparison pipeline. No reviewed competitor, in either the Indian price-comparison space or the drug-interaction-checker space, does both.
+
+
 The Gap, Stated Plainly
 No product in either table occupies more than two of the five capability columns. Medkart.ai occupies all five:
 

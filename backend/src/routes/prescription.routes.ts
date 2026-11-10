@@ -13,10 +13,20 @@ router.post("/upload", upload.single("image"), async (req, res, next) => {
       return res.status(400).json({ error: "No image file provided (field name: 'image')" });
     }
 
-    const rawText = await extractTextFromImage(req.file.buffer);
+    const { text: rawText, confidence } = await extractTextFromImage(req.file.buffer);
     const cleanedText = cleanOcrText(rawText);
 
-    res.status(201).json({ prescriptionId: Date.now(), rawText, cleanedText });
+    if (!cleanedText) {
+      return res.status(422).json({
+        error: "OCR could not read any text from this image",
+        prescriptionId: Date.now(),
+        rawText,
+        cleanedText,
+        confidence,
+      });
+    }
+
+    res.status(201).json({ prescriptionId: Date.now(), rawText, cleanedText, confidence });
   } catch (error) {
     next(error);
   }
