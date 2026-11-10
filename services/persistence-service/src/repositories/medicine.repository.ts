@@ -11,7 +11,8 @@ function mapMedicine(row: Record<string, unknown>): Medicine {
     dosageForm: row.dosage_form ? String(row.dosage_form) : undefined,
     strength: row.strength ? String(row.strength) : undefined,
     manufacturer: row.manufacturer ? String(row.manufacturer) : undefined,
-    isRxOnly: Boolean(row.is_rx_only)
+    isRxOnly: Boolean(row.is_rx_only),
+    useCase: row.use_case ? String(row.use_case) : undefined
   };
 }
 

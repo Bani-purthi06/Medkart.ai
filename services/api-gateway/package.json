@@ -5,16 +5,30 @@
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {
-    "dev": "tsx src/index.ts",
+    "dev": "tsx src/main.ts",
     "build": "tsc -p ../../tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@medcompare/auth-service": "workspace:*",
     "@medcompare/cache-service": "workspace:*",
+    "@medcompare/catalog-kb-service": "workspace:*",
+    "@medcompare/fetch-service": "workspace:*",
+    "@medcompare/normalization-output-service": "workspace:*",
+    "@medcompare/normalization-service": "workspace:*",
+    "@medcompare/ocr-service": "workspace:*",
+    "@medcompare/persistence-service": "workspace:*",
+    "@medcompare/prescription-structuring-service": "workspace:*",
+    "@medcompare/ranking-service": "workspace:*",
     "@medcompare/shared-config": "workspace:*",
     "@medcompare/shared-types": "workspace:*",
     "@medcompare/shared-utils": "workspace:*",
-    "@medcompare/persistence-service": "workspace:*",
     "cors": "^2.8.5",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "multer": "^1.4.5-lts.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/multer": "^1.4.12"
   }
 }

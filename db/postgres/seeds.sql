@@ -64,3 +64,20 @@ INSERT INTO prices (medicine_id, platform_id, mrp, selling_price, pack_size, sou
 
 INSERT INTO users (email, password_hash, full_name) VALUES
   ('demo@medcompare.ai', NULL, 'Demo User');
+
+-- Backfill: every medicine's single salt becomes a salt-map row; brand names become search aliases.
+INSERT INTO medicine_salt_map (medicine_id, salt_id)
+SELECT id, salt_id FROM medicines WHERE salt_id IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+INSERT INTO medicine_aliases (medicine_id, alias)
+SELECT id, brand_name FROM medicines WHERE brand_name IS NOT NULL AND LOWER(brand_name) <> LOWER(medicine_name)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO medicine_aliases (medicine_id, alias)
+SELECT m.id, 'Acetaminophen ' || m.strength_num || ' Tablet'
+FROM (SELECT id, substring(medicine_name from '[0-9]+') AS strength_num FROM medicines WHERE medicine_name ILIKE 'Paracetamol%') m
+ON CONFLICT DO NOTHING;
+
+-- Platforms whose pages need a real browser.
+UPDATE platforms SET fetch_mode = 'browser' WHERE platform_slug IN ('truemeds', 'apollo247');

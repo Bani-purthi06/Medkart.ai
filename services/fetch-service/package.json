@@ -1,0 +1,19 @@
+{
+  "name": "@medcompare/fetch-service",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "tsc -p ../../tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@medcompare/normalization-service": "workspace:*",
+    "@medcompare/persistence-service": "workspace:*",
+    "@medcompare/shared-types": "workspace:*",
+    "@medcompare/shared-utils": "workspace:*",
+    "axios": "^1.7.9",
+    "cheerio": "^1.0.0",
+    "puppeteer": "^23.11.1"
+  }
+}
