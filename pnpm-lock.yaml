@@ -179,8 +179,68 @@ importers:
 
   packages/shared-utils: {}
 
+  services/admin-service:
+    dependencies:
+      '@medcompare/analytics-service':
+        specifier: workspace:*
+        version: link:../analytics-service
+      '@medcompare/cache-service':
+        specifier: workspace:*
+        version: link:../cache-service
+      '@medcompare/fetch-service':
+        specifier: workspace:*
+        version: link:../fetch-service
+      '@medcompare/persistence-service':
+        specifier: workspace:*
+        version: link:../persistence-service
+      '@medcompare/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
+
+  services/ai-enrichment-service:
+    dependencies:
+      '@medcompare/persistence-service':
+        specifier: workspace:*
+        version: link:../persistence-service
+      '@medcompare/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
+      openai:
+        specifier: ^4.77.0
+        version: 4.104.0(ws@8.21.3)(zod@3.25.76)
+
+  services/alerts-service:
+    dependencies:
+      '@medcompare/persistence-service':
+        specifier: workspace:*
+        version: link:../persistence-service
+      '@medcompare/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
+
+  services/analytics-service:
+    dependencies:
+      '@medcompare/persistence-service':
+        specifier: workspace:*
+        version: link:../persistence-service
+      '@medcompare/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
+
   services/api-gateway:
     dependencies:
+      '@medcompare/admin-service':
+        specifier: workspace:*
+        version: link:../admin-service
+      '@medcompare/ai-enrichment-service':
+        specifier: workspace:*
+        version: link:../ai-enrichment-service
+      '@medcompare/alerts-service':
+        specifier: workspace:*
+        version: link:../alerts-service
+      '@medcompare/analytics-service':
+        specifier: workspace:*
+        version: link:../analytics-service
       '@medcompare/auth-service':
         specifier: workspace:*
         version: link:../auth-service
@@ -199,6 +259,9 @@ importers:
       '@medcompare/normalization-service':
         specifier: workspace:*
         version: link:../normalization-service
+      '@medcompare/observability-service':
+        specifier: workspace:*
+        version: link:../observability-service
       '@medcompare/ocr-service':
         specifier: workspace:*
         version: link:../ocr-service
@@ -211,6 +274,9 @@ importers:
       '@medcompare/ranking-service':
         specifier: workspace:*
         version: link:../ranking-service
+      '@medcompare/realtime-service':
+        specifier: workspace:*
+        version: link:../realtime-service
       '@medcompare/shared-config':
         specifier: workspace:*
         version: link:../../packages/shared-config
@@ -220,6 +286,9 @@ importers:
       '@medcompare/shared-utils':
         specifier: workspace:*
         version: link:../../packages/shared-utils
+      '@medcompare/symptom-consult-service':
+        specifier: workspace:*
+        version: link:../symptom-consult-service
       cors:
         specifier: ^2.8.5
         version: 2.8.6
@@ -229,9 +298,15 @@ importers:
       express-rate-limit:
         specifier: ^7.5.0
         version: 7.5.1(express@4.22.2)
+      helmet:
+        specifier: ^8.0.0
+        version: 8.3.0
       multer:
         specifier: ^1.4.5-lts.1
         version: 1.4.5-lts.2
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.13
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -334,6 +409,12 @@ importers:
         specifier: ^7.0.0
         version: 7.5.0
 
+  services/observability-service:
+    dependencies:
+      '@medcompare/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
+
   services/ocr-service:
     dependencies:
       tesseract.js:
@@ -366,6 +447,28 @@ importers:
       '@medcompare/normalization-output-service':
         specifier: workspace:*
         version: link:../normalization-output-service
+
+  services/realtime-service:
+    dependencies:
+      '@medcompare/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
+      ws:
+        specifier: ^8.18.0
+        version: 8.21.3
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.5.13
+        version: 8.18.2
+
+  services/symptom-consult-service:
+    dependencies:
+      '@medcompare/shared-utils':
+        specifier: workspace:*
+        version: link:../../packages/shared-utils
+      openai:
+        specifier: ^4.77.0
+        version: 4.104.0(ws@8.21.3)(zod@3.25.76)
 
 packages:
 
@@ -1246,6 +1349,9 @@ packages:
   '@types/serve-static@1.15.10':
     resolution: {integrity: sha512-tRs1dB+g8Itk72rlSI2ZrW6vZg0YrLI81iQSTkMmOqnqCaNr/8Ek4VwWcN5vZgCYWbg/JJSGBlUaYGAOP73qBw==}
 
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
+
   '@types/yauzl@2.10.3':
     resolution: {integrity: sha512-oJoftv0LSuaDZE3Le4DbKX+KS9G36NzOeSap90UIK0yMA/NhKJhqlSGtNDORNRaIbQfzjXDrQa0ytJ6mNRGz/Q==}
 
@@ -2116,6 +2222,10 @@ packages:
   hasown@2.0.4:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
+
+  helmet@8.3.0:
+    resolution: {integrity: sha512-Qgpiaws3Sm30Av8Eah6sjMCZZwjlBu+E68rhpCWBshY1lb09HtLwj5GviX0OyQIn+ulUS0iX0AxN5n3tLZzz1w==}
+    engines: {node: '>=18.0.0'}
 
   html-encoding-sniffer@4.0.0:
     resolution: {integrity: sha512-Y22oTqIU4uuPgEemfz7NDJz6OeKf12Lsu+QC+s3BVpda64lTiMYCyGwg5ki4vFxkMwQdeZDl2adZoqUgdFuTgQ==}
@@ -4076,6 +4186,10 @@ snapshots:
       '@types/node': 20.19.43
       '@types/send': 0.17.6
 
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 22.20.1
+
   '@types/yauzl@2.10.3':
     dependencies:
       '@types/node': 22.20.1
@@ -5019,6 +5133,8 @@ snapshots:
   hasown@2.0.4:
     dependencies:
       function-bind: 1.1.2
+
+  helmet@8.3.0: {}
 
   html-encoding-sniffer@4.0.0:
     dependencies:

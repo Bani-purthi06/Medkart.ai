@@ -13,7 +13,8 @@ export interface RankOptions {
 export function rankPrices(prices: PlatformPrice[], options: RankOptions = {}): PlatformPrice[] {
   if (prices.length === 0) return [];
   const now = (options.now ?? new Date()).getTime();
-  const cheapest = Math.min(...prices.map((p) => p.sellingPrice));
+  const buyable = prices.filter((p) => p.inStock);
+  const cheapest = Math.min(...(buyable.length ? buyable : prices).map((p) => p.sellingPrice));
 
   return prices
     .map((price) => {
@@ -25,12 +26,14 @@ export function rankPrices(prices: PlatformPrice[], options: RankOptions = {}): 
           cheapestPrice: cheapest,
           trustScore: options.trustScores?.[price.platform.slug],
           anomalyScore: options.anomalyScores?.[price.platform.slug],
-          priceAgeHours: Number.isFinite(updated) ? (now - updated) / 3_600_000 : undefined
+          priceAgeHours: Number.isFinite(updated) ? (now - updated) / 3_600_000 : undefined,
+          inStock: price.inStock,
+          deliveryEta: price.deliveryEta
         })
       };
     })
-    .sort((a, b) => b.rankScore - a.rankScore || a.sellingPrice - b.sellingPrice);
+    .sort((a, b) => b.rankScore - a.rankScore || b.discountPct - a.discountPct || a.sellingPrice - b.sellingPrice);
 }
 
-export { computeRankScore, type RankInput } from './scoring/rank-score';
+export { computeRankScore, deliveryDays, type RankInput } from './scoring/rank-score';
 export { RANKING_WEIGHTS } from './policies/weights';

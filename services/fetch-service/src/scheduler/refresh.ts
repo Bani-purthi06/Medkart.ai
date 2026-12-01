@@ -1,5 +1,5 @@
 import { canonicalize } from '@medcompare/normalization-service';
-import { replacePlatformPrice } from '@medcompare/persistence-service';
+import { recordFetchStatus, replacePlatformPrice } from '@medcompare/persistence-service';
 import type { Medicine } from '@medcompare/shared-types';
 
 import { listEnabledConnectors, type EnabledPlatform } from '../connectors/registry';
@@ -18,11 +18,15 @@ export interface RefreshDeps {
   enabled: () => Promise<EnabledPlatform[]>;
   save: typeof replacePlatformPrice;
   timeoutMs: number;
+  record?: (platformId: number, status: string, error?: string) => Promise<void>;
+  // Called as each platform finishes, for progressive streaming.
+  onOutcome?: (outcome: PlatformOutcome) => void;
 }
 
 const defaultDeps = (): RefreshDeps => ({
   enabled: listEnabledConnectors,
   save: replacePlatformPrice,
+  record: recordFetchStatus,
   timeoutMs: Number(process.env.FETCH_TIMEOUT_MS ?? 20000)
 });
 
@@ -56,8 +60,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export async function refreshPricesWith(deps: RefreshDeps, medicine: RefreshTarget): Promise<PlatformOutcome[]> {
   const enabled = await deps.enabled();
 
-  return Promise.all(
-    enabled.map(async ({ platformId, connector }): Promise<PlatformOutcome> => {
+  const fetchOne = async ({ platformId, connector }: EnabledPlatform): Promise<PlatformOutcome> => {
       try {
         const listings = await withTimeout(connector.search(medicine.medicineName), deps.timeoutMs);
         const chosen = pickListing(listings, medicine);
@@ -76,10 +79,18 @@ export async function refreshPricesWith(deps: RefreshDeps, medicine: RefreshTarg
       } catch (error) {
         return { platform: connector.slug, status: 'error', message: error instanceof Error ? error.message : String(error) };
       }
+  };
+
+  return Promise.all(
+    enabled.map(async (platform) => {
+      const outcome = await fetchOne(platform);
+      await deps.record?.(platform.platformId, outcome.status, outcome.message).catch(() => undefined);
+      deps.onOutcome?.(outcome);
+      return outcome;
     })
   );
 }
 
-export function refreshPrices(medicine: RefreshTarget): Promise<PlatformOutcome[]> {
-  return refreshPricesWith(defaultDeps(), medicine);
+export function refreshPrices(medicine: RefreshTarget, onOutcome?: RefreshDeps['onOutcome']): Promise<PlatformOutcome[]> {
+  return refreshPricesWith({ ...defaultDeps(), onOutcome }, medicine);
 }

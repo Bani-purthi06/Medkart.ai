@@ -30,4 +30,5 @@ export async function structurePrescription(text: string, structurer: Structurer
 
 export { parseLine } from './rule-based/parse-line';
 export { openAiConfigured, openAiVisionStructurer, type ChatCreate, type ImageReading, type ImageStructurer } from './llm/openai-vision';
+export { configuredImageStructurer, geminiConfigured, geminiVisionStructurer } from './llm/gemini-vision';
 export type { PrescriptionItem, StructuredPrescription } from './schemas/structured';

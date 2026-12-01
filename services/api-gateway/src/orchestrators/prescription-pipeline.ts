@@ -2,8 +2,7 @@ import { resolveMedicine } from '@medcompare/normalization-service';
 import { readPrescriptionImage, type ReadResult } from '@medcompare/ocr-service';
 import { savePrescriptionItems, updatePrescription, type NewPrescriptionItem } from '@medcompare/persistence-service';
 import {
-  openAiConfigured,
-  openAiVisionStructurer,
+  configuredImageStructurer,
   structurePrescription,
   type ImageStructurer,
   type StructuredPrescription
@@ -18,7 +17,7 @@ export interface PipelineDeps {
 }
 
 const defaultDeps = (): PipelineDeps => ({
-  imageStructurer: openAiConfigured() ? openAiVisionStructurer() : null,
+  imageStructurer: configuredImageStructurer(),
   ocr: (image) => readPrescriptionImage(image),
   structureText: (text) => structurePrescription(text)
 });

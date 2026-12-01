@@ -13,7 +13,8 @@ function mapPrice(row: Record<string, unknown>): Price {
     currency: row.currency ? String(row.currency) : undefined,
     fetchedAt: row.fetched_at ? String(row.fetched_at) : undefined,
     sourceUrl: row.source_url ? String(row.source_url) : undefined,
-    deliveryEta: row.delivery_eta ? String(row.delivery_eta) : undefined
+    deliveryEta: row.delivery_eta ? String(row.delivery_eta) : undefined,
+    inStock: row.in_stock === undefined ? true : Boolean(row.in_stock)
   };
 }
 

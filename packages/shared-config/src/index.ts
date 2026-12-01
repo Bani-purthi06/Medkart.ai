@@ -12,11 +12,13 @@ export interface AppConfig {
 
 function resolveJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
-  if (secret) return secret;
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET must be set in production');
+    if (!secret || secret.length < 32 || secret.startsWith('change-me')) {
+      throw new Error('JWT_SECRET must be set to a random value of at least 32 characters in production');
+    }
+    return secret;
   }
-  return 'dev-only-insecure-secret-change-me';
+  return secret || 'dev-only-insecure-secret-change-me';
 }
 
 export function loadEnv(): AppConfig {

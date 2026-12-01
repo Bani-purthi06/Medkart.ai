@@ -1,54 +1,49 @@
-import { medicines } from "@/lib/mockData";
+import type { AdminUser, Anomaly, Medicine, Organisation, PharmacySource, Report } from "@/types";
+import { apiClient } from "./client";
 
-const wait = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
+export const getAdminDashboard = async () =>
+  (
+    await apiClient.get<{
+      counts: { medicines: number; activeAccounts: number; openAnomalies: number };
+      report: Report;
+      anomalies: Anomaly[];
+    }>("/admin/dashboard")
+  ).data;
 
-export async function getAdminDashboard() {
-  await wait();
-  return {
-    kpis: [
-      { label: "Medicines tracked", value: "12,480" },
-      { label: "Active users", value: "8,214" },
-      { label: "Price checks today", value: "64,032" },
-      { label: "Open anomalies", value: "7" },
-    ],
-    anomalies: [
-      {
-        id: 1,
-        medicine: "Dolo 650",
-        platform: "Netmeds",
-        score: 0.91,
-        shapExplanation: "Selling price moved 18% above the 30-day median while competitors stayed stable.",
-      },
-      {
-        id: 2,
-        medicine: "Pantocid DSR",
-        platform: "Truemeds",
-        score: 0.83,
-        shapExplanation: "Discount depth changed sharply after two failed scrape attempts and one stock flip.",
-      },
-    ],
-  };
-}
+export const reviewAnomaly = async (id: number, status: "confirmed" | "dismissed") => {
+  await apiClient.patch(`/admin/anomalies/${id}`, { status });
+};
+export const getAnomalies = async (status: Anomaly["status"]) =>
+  (await apiClient.get<{ items: Anomaly[] }>("/admin/anomalies", { params: { status } })).data.items;
 
-export async function getCatalog() {
-  await wait();
-  return medicines;
-}
+export const getCatalog = async () => (await apiClient.get<{ items: Medicine[] }>("/admin/catalog")).data.items;
+export const addMedicine = async (input: Record<string, string | boolean | undefined>) => {
+  await apiClient.post("/admin/catalog", input);
+};
 
-export async function getUsers() {
-  await wait();
-  return [
-    { id: 1, fullName: "Aarav Mehta", email: "aarav@example.com", phone: "+91 98765 43210", signupDate: "2026-08-12", watchlistCount: 4, active: true },
-    { id: 2, fullName: "Sara Iyer", email: "sara@example.com", phone: "+91 91234 56780", signupDate: "2026-08-22", watchlistCount: 2, active: true },
-    { id: 3, fullName: "Rahul Nair", email: "rahul@example.com", phone: "+91 99887 76655", signupDate: "2026-07-19", watchlistCount: 0, active: false },
-  ];
-}
+export const getUsers = async (search: string) =>
+  (await apiClient.get<{ items: AdminUser[] }>("/admin/users", { params: { search } })).data.items;
+export const updateUser = async (id: number, change: { active?: boolean; role?: string; orgId?: number | null }) => {
+  await apiClient.patch(`/admin/users/${id}`, change);
+};
 
-export async function getScrapers() {
-  await wait();
-  return [
-    { id: 1, platformName: "Tata 1mg", baseUrl: "https://www.1mg.com", scrapeType: "Cheerio", frequency: "Every 30 min", lastSuccess: "10 min ago", nextRun: "20 min", status: "healthy", lastError: "" },
-    { id: 2, platformName: "PharmEasy", baseUrl: "https://pharmeasy.in", scrapeType: "Puppeteer", frequency: "Hourly", lastSuccess: "44 min ago", nextRun: "16 min", status: "running", lastError: "" },
-    { id: 3, platformName: "Netmeds", baseUrl: "https://www.netmeds.com", scrapeType: "Cheerio", frequency: "Hourly", lastSuccess: "2 hr ago", nextRun: "8 min", status: "warning", lastError: "Selector timeout on product card" },
-  ];
-}
+export const getOrganisations = async () => (await apiClient.get<{ items: Organisation[] }>("/admin/organisations")).data.items;
+export const addOrganisation = async (input: { name: string; orgType: string }) => {
+  await apiClient.post("/admin/organisations", input);
+};
+
+export const getSources = async () =>
+  (await apiClient.get<{ items: PharmacySource[]; liveFetchEnabled: boolean }>("/admin/pharmacy-sources")).data;
+export const addSource = async (input: { name: string; slug: string; baseUrl: string; fetchMode: string }) => {
+  await apiClient.post("/admin/pharmacy-sources", input);
+};
+export const setSourceEnabled = async (slug: string, enabled: boolean) => {
+  await apiClient.patch(`/admin/pharmacy-sources/${slug}`, { enabled });
+};
+
+export const getOrgSummary = async (orgId?: number) =>
+  (
+    await apiClient.get<{ organisation: Organisation; report: Report | null; note: string | null }>("/org/summary", {
+      params: { orgId },
+    })
+  ).data;

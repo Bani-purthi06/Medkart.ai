@@ -154,3 +154,22 @@ No MongoDB or other NoSQL store is used — the data is fundamentally relational
 ## Why This Project Matters
 
 MedCompare AI isn't a clone of an existing app — it combines price transparency, AI-driven savings, and medical safety into one system, addressing a real, well-documented financial and health problem faced by everyday patients. It demonstrates full-stack engineering, applied machine learning, explainable AI, and thoughtful system design working together to solve a genuine problem, not just to showcase individual tools.
+
+---
+
+## Running the project
+
+Step-by-step setup: [docs/runbooks/local-setup.md](docs/runbooks/local-setup.md)
+
+```powershell
+corepack pnpm install
+npm run db:setup
+npm run dev:gateway    # window 1, API on http://localhost:4100
+npm run dev:web        # window 2, website on http://localhost:5173
+```
+
+With Docker: `docker compose --profile app up -d --build`, then open http://localhost:8080
+(see [docs/runbooks/deployment.md](docs/runbooks/deployment.md)).
+
+**The bundled NPPA ceilings, interaction list, generic medicines, OTC list and prices are sample data. They are not
+verified and must not be used for medical or purchasing decisions.**

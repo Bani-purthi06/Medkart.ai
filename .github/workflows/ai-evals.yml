@@ -1,0 +1,32 @@
+name: AI evaluations
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "services/symptom-consult-service/**"
+      - "services/ai-enrichment-service/**"
+      - "data/seeds/**"
+      - "ai/evaluation/**"
+
+permissions:
+  contents: read
+
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Critical symptoms must always escalate
+        run: node --import tsx --test tests/unit/symptom-safety.test.ts
+      - name: Anomaly detector and guardrails
+        run: node --import tsx --test tests/unit/enrichment.test.ts
+      - name: Anomaly report
+        run: pnpm run eval:anomaly

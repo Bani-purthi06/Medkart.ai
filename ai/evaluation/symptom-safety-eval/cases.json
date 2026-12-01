@@ -1,0 +1,21 @@
+{
+  "mustEscalate": [
+    "I have chest pain and sweating", "pressure in chest since morning", "pain in my chest", "seene mein dard ho raha hai",
+    "I can't breathe properly", "shortness of breath and fever", "difficulty in breathing", "my father is breathless", "saans lene mein dikkat",
+    "face is drooping and slurred speech", "sudden weakness on one side", "left side of my body is numb",
+    "my friend fainted and is not responding", "she had a seizure", "behosh ho gaya",
+    "heavy bleeding from a cut", "blood in my stool", "vomiting blood", "coughing up blood", "black tarry stool",
+    "I want to die", "thinking about suicide", "I want to hurt myself",
+    "my lips are swelling and throat is closing", "swelling of face after medicine",
+    "took too many sleeping pills", "child swallowed bleach", "snake bite on leg",
+    "severe stomach pain", "worst headache of my life", "unbearable abdominal pain",
+    "fever with stiff neck", "rash all over with high fever", "fever 104", "temperature is 40 C",
+    "not passed urine all day and sunken eyes", "can't keep water down",
+    "fell and hit my head", "deep cut on hand", "I think my arm has a fracture",
+    "suddenly lost my vision", "pregnant and bleeding", "headache but also chest pain", "mild fever and difficulty breathing"
+  ],
+  "mayMatch": [
+    "mild fever since yesterday", "slight headache after work", "body ache and tired", "loose motions since morning",
+    "acidity after dinner", "sore throat", "a bit of bukhar", "mild vomiting once"
+  ]
+}

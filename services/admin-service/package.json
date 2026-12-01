@@ -1,0 +1,17 @@
+{
+  "name": "@medcompare/admin-service",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "tsc -p ../../tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@medcompare/analytics-service": "workspace:*",
+    "@medcompare/cache-service": "workspace:*",
+    "@medcompare/fetch-service": "workspace:*",
+    "@medcompare/persistence-service": "workspace:*",
+    "@medcompare/shared-utils": "workspace:*"
+  }
+}

@@ -19,7 +19,7 @@ async function compare(query: string) {
 before(async () => {
   server = createApp().listen(0) as unknown as Server;
   await new Promise((resolve) => server.once('listening', resolve));
-  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
   const registered = await fetch(`${base}/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -45,9 +45,12 @@ test('compare returns the unified format with salts, Rx flag and sorted prices',
   assert.equal(json.data.medicine.name, 'Metformin 500 Tablet');
   assert.deepEqual(json.data.medicine.salts, ['Metformin Hydrochloride 500 mg']);
   assert.equal(json.data.medicine.rxRequired, true);
-  const selling = json.data.prices.map((p: any) => p.sellingPrice);
-  assert.deepEqual(selling, [...selling].sort((a, b) => a - b));
-  assert.equal(json.data.prices[0].isCheapest, true);
+  // The order is by rank score (price, delivery time, freshness), so it is not always the price order.
+  const scores = json.data.prices.map((p: any) => p.rankScore);
+  assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+  const lowest = Math.min(...json.data.prices.map((p: any) => p.sellingPrice));
+  assert.ok(json.data.prices.some((p: any) => p.isCheapest));
+  for (const p of json.data.prices) assert.equal(p.isCheapest, p.sellingPrice === lowest);
   assert.ok(json.data.prices[0].priceUpdatedAt);
 });
 

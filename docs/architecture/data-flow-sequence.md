@@ -103,3 +103,19 @@ Notification  →  Patient             : deliver alert
 ```
 
 This flow runs independently of the live comparison request path (FR-27/28) and is triggered by a scheduled job (`alerts-service/jobs/check-alerts.ts`) rather than a user-initiated request.
+
+## Three entry points (current implementation)
+
+```mermaid
+flowchart LR
+  N[Medicine name] --> NM[normalization: clean, fuzzy match, spelling]
+  P[Prescription photo] --> R[OpenAI vision, or Tesseract + rules] --> NM
+  S[Symptoms] --> RF{Red flag?}
+  RF -- yes --> E[See a doctor now: no medicines, no AI]
+  RF -- no --> V{Vulnerable, long-lasting or unknown?}
+  V -- yes --> D[See a doctor]
+  V -- no --> OTC[Non-prescription options only] --> C
+  NM --> C[Stored prices from enabled pharmacies]
+  C --> A[NPPA ceiling + anomaly detection] --> RK[Ranking] --> UI[Comparison, substitutes, interaction warnings]
+  C -. stale and live fetch on .-> F[fetch-service] -.-> C
+```

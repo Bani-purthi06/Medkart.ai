@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { openAiVisionStructurer, type ChatCreate } from '../../services/prescription-structuring-service/src/index';
+import { geminiVisionStructurer, openAiVisionStructurer, type ChatCreate } from '../../services/prescription-structuring-service/src/index';
 
 // A fake OpenAI client: no network, no API key, no cost.
 function fakeClient(answer: { content?: string | null; refusal?: string | null }) {
@@ -49,6 +49,13 @@ test('openai: sends the image with a strict JSON schema and maps the answer', as
   assert.deepEqual(reading.result.unparsedLines, ['Dr. R. Mehta']);
   assert.equal(reading.confidence, 80);
   assert.equal(reading.transcription, answer.transcription.join('\n'));
+});
+
+test('gemini: reuses the same request and labels results with its own name', async () => {
+  const { create, calls } = fakeClient({ content: JSON.stringify({ transcription: [], items: [] }) });
+  const reading = await geminiVisionStructurer({ model: 'test-model', create }).structureImage(Buffer.from('x'), 'image/png');
+  assert.equal(calls[0].model, 'test-model');
+  assert.equal(reading.provider, 'gemini:test-model');
 });
 
 test('openai: implausible items are set aside by the guard, not trusted', async () => {

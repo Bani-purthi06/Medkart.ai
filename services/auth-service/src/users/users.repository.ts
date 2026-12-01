@@ -5,6 +5,7 @@ import { AuthError } from '../errors';
 
 export interface UserWithHash extends User {
   passwordHash: string | null;
+  isActive: boolean;
 }
 
 function mapUser(row: Record<string, unknown>): UserWithHash {
@@ -14,12 +15,13 @@ function mapUser(row: Record<string, unknown>): UserWithHash {
     fullName: row.full_name ? String(row.full_name) : undefined,
     role: row.role as Role,
     orgId: row.org_id === null ? null : Number(row.org_id),
-    passwordHash: row.password_hash ? String(row.password_hash) : null
+    passwordHash: row.password_hash ? String(row.password_hash) : null,
+    isActive: row.is_active !== false
   };
 }
 
 export function toPublicUser(user: UserWithHash): User {
-  const { passwordHash: _passwordHash, ...publicUser } = user;
+  const { passwordHash: _passwordHash, isActive: _isActive, ...publicUser } = user;
   return publicUser;
 }
 

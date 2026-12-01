@@ -1,0 +1,16 @@
+[
+  { "id": "fever", "label": "Mild fever", "patterns": ["fever", "bukhar", "feverish", "mild temperature"], "otcSalts": ["Paracetamol"], "maxDays": 2,
+    "selfCare": ["Rest and drink plenty of fluids.", "Follow the dose printed on the pack or told by your pharmacist."] },
+  { "id": "headache", "label": "Mild headache", "patterns": ["head ?ache", "sir ?dard", "sar ?dard", "head pain"], "otcSalts": ["Paracetamol"], "maxDays": 2,
+    "selfCare": ["Rest in a quiet room and drink water.", "Follow the dose printed on the pack or told by your pharmacist."] },
+  { "id": "body_ache", "label": "Mild body ache", "patterns": ["body ?(ache|pain)", "muscle (ache|pain)", "badan dard"], "otcSalts": ["Paracetamol"], "maxDays": 3,
+    "selfCare": ["Rest the sore area.", "Follow the dose printed on the pack or told by your pharmacist."] },
+  { "id": "diarrhoea", "label": "Loose motions", "patterns": ["loose (motion|stool)", "diarrh", "dast", "upset stomach with watery"], "otcSalts": ["Oral Rehydration Salts"], "maxDays": 1,
+    "selfCare": ["Sip rehydration solution often to replace lost fluid.", "Eat light food."] },
+  { "id": "vomiting", "label": "Mild vomiting", "patterns": ["vomit", "throwing up", "ulti"], "otcSalts": ["Oral Rehydration Salts"], "maxDays": 1,
+    "selfCare": ["Take small, frequent sips of fluid.", "Avoid heavy or oily food."] },
+  { "id": "acidity", "label": "Acidity or heartburn", "patterns": ["acidity", "heart ?burn", "indigestion", "gas problem", "burning (in )?(my )?stomach"], "otcSalts": ["Aluminium and Magnesium Hydroxide"], "maxDays": 3,
+    "selfCare": ["Avoid spicy or oily meals and do not lie down right after eating."] },
+  { "id": "sore_throat", "label": "Mild sore throat", "patterns": ["sore throat", "throat (pain|irritation|itch|scratch)", "gala (kharab|dard)"], "otcSalts": ["Menthol"], "maxDays": 3,
+    "selfCare": ["Gargle with warm salt water and drink warm fluids."] }
+]

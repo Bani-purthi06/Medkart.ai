@@ -5,6 +5,9 @@ export {
   createPrescription,
   failStuckPrescriptions,
   getPrescriptionForUser,
+  listPrescriptionsForUser,
+  logNormalization,
+  setItemMedicine,
   savePrescriptionItems,
   updatePrescription,
   type ItemMatchStatus,
@@ -14,3 +17,5 @@ export {
   type PrescriptionStatus
 } from './repositories/prescription.repository';
 export { getLatestPriceTime, getPricesByMedicineId, replacePlatformPrice, savePrice } from './repositories/price.repository';
+export * from './repositories/enrichment.repository';
+export * from './repositories/engagement.repository';

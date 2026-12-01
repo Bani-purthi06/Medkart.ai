@@ -13,12 +13,12 @@ export function PrescriptionUploader({ onUpload }: { onUpload: (file: File) => P
 
   function pick(nextFile?: File) {
     if (!nextFile) return;
-    if (!nextFile.type.startsWith("image/")) {
-      setError("Please upload a prescription image file.");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(nextFile.type)) {
+      setError("Please upload a PNG, JPEG or WebP image.");
       return;
     }
-    if (nextFile.size > 8 * 1024 * 1024) {
-      setError("Please keep the image under 8 MB.");
+    if (nextFile.size > 5 * 1024 * 1024) {
+      setError("Please keep the image under 5 MB.");
       return;
     }
     setError("");
@@ -46,7 +46,8 @@ export function PrescriptionUploader({ onUpload }: { onUpload: (file: File) => P
         }}
         onDragOver={(event) => event.preventDefault()}
       >
-        <input className="sr-only" type="file" accept="image/*" onChange={(event: ChangeEvent<HTMLInputElement>) => pick(event.target.files?.[0])} />
+        {/* capture lets phones offer the camera as well as the gallery */}
+        <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event: ChangeEvent<HTMLInputElement>) => pick(event.target.files?.[0])} />
         <div>
           <UploadCloud className="mx-auto mb-3 size-10 text-mint" />
           <p className="font-bold text-ink dark:text-white">Drop prescription here</p>
@@ -63,9 +64,11 @@ export function PrescriptionUploader({ onUpload }: { onUpload: (file: File) => P
             <Button variant="secondary" icon={<RotateCw className="size-4" />} onClick={() => setRotation((value) => value + 90)}>
               Rotate
             </Button>
-            <Button variant="secondary" icon={<Camera className="size-4" />}>
+            <label className="focus-within:ring-2 focus-within:ring-mint inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-orange-700 ring-1 ring-orange-200 hover:bg-orange-50">
+              <Camera className="size-4" />
               Take photo
-            </Button>
+              <input className="sr-only" type="file" accept="image/*" capture="environment" onChange={(event) => pick(event.target.files?.[0])} />
+            </label>
             <Button icon={uploading ? <Spinner /> : <FileImage className="size-4" />} onClick={submit} disabled={uploading}>
               {uploading ? "Uploading" : "Read prescription"}
             </Button>

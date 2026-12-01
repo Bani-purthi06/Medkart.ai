@@ -17,16 +17,24 @@ export function TargetPriceModal({
   const [target, setTarget] = useState(String(Math.max(1, Math.round(currentPrice * 0.9))));
   return (
     <Modal open={open} title="Set target price" onClose={onClose}>
-      <div className="grid gap-4">
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave(Number(target));
+        }}
+      >
         <label className="grid gap-1 text-sm font-semibold">
-          Target price
-          <Input value={target} onChange={(event) => setTarget(event.target.value)} type="number" min={1} />
+          Alert me when the price is at or below
+          <Input value={target} onChange={(event) => setTarget(event.target.value)} type="number" min={1} step="0.01" required />
         </label>
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => onSave(Number(target))}>Save target</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit">Save target</Button>
         </div>
-      </div>
+      </form>
     </Modal>
   );
 }
