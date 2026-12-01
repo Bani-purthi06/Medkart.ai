@@ -1,15 +1,25 @@
-import { Bell, Search, ShieldCheck, User } from "lucide-react";
+import { Bell, ShieldCheck, User } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
-  `focus-ring rounded-md px-3 py-2 text-sm font-semibold transition ${
+  `focus-ring whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition ${
     isActive ? "bg-orange-100 text-orange-700" : "text-slate-600 hover:bg-orange-50"
   }`;
 
 export function Navbar() {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, isOrgViewer } = useAuth();
+  const links = [
+    ["/search", "Search"],
+    ["/prescription/upload", "Prescription"],
+    ["/symptoms", "Symptoms"],
+    ["/interactions", "Safety"],
+    ["/watchlist", "Watchlist"],
+    ["/refills", "Refills"],
+    ...(isOrgViewer ? [["/org", "Organisation"]] : []),
+    ...(isAdmin ? [["/admin/dashboard", "Admin"]] : []),
+  ];
 
   return (
     <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/90 shadow-sm backdrop-blur">
@@ -20,29 +30,14 @@ export function Navbar() {
           </span>
           <span>Medkart.ai</span>
         </Link>
-        <nav className="hidden items-center gap-1 md:flex">
-          <NavLink to="/search" className={navLink}>
-            Search
-          </NavLink>
-          <NavLink to="/prescription/upload" className={navLink}>
-            Prescription
-          </NavLink>
-          <NavLink to="/watchlist" className={navLink}>
-            Watchlist
-          </NavLink>
-          <NavLink to="/alerts" className={navLink}>
-            Alerts
-          </NavLink>
-          {isAdmin && (
-            <NavLink to="/admin/dashboard" className={navLink}>
-              Admin
+        <nav className="hidden items-center gap-1 lg:flex">
+          {links.map(([to, label]) => (
+            <NavLink key={to} to={to} className={navLink}>
+              {label}
             </NavLink>
-          )}
+          ))}
         </nav>
         <div className="flex items-center gap-1">
-          <Link to="/search" className="focus-ring rounded-md p-2 text-slate-600 md:hidden" aria-label="Open search">
-            <Search className="size-5" />
-          </Link>
           <Link to="/alerts" className="focus-ring rounded-md p-2 text-slate-600" aria-label="Open alerts">
             <Bell className="size-5" />
           </Link>
@@ -57,6 +52,13 @@ export function Navbar() {
           )}
         </div>
       </div>
+      <nav className="flex gap-1 overflow-x-auto px-4 pb-2 lg:hidden">
+        {links.map(([to, label]) => (
+          <NavLink key={to} to={to} className={navLink}>
+            {label}
+          </NavLink>
+        ))}
+      </nav>
     </header>
   );
 }

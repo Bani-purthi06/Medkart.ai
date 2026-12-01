@@ -11,6 +11,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // In development the API is reached through this proxy, including the WebSocket stream.
+    proxy: { "/api": { target: process.env.API_PROXY_TARGET ?? "http://localhost:4100", ws: true } },
   },
   test: {
     environment: "jsdom",

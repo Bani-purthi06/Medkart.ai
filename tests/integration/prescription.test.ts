@@ -11,8 +11,9 @@ import { structurePrescription, type ImageStructurer } from '@medcompare/prescri
 import { createApp } from '../../services/api-gateway/src/index';
 import { processPrescription } from '../../services/api-gateway/src/orchestrators/prescription-pipeline';
 
-// Never call the real OpenAI API from tests; without a key the pipeline uses Tesseract + rules.
+// Never call the real OpenAI or Gemini APIs from tests; without a key the pipeline uses Tesseract + rules.
 delete process.env.OPENAI_API_KEY;
+delete process.env.GEMINI_API_KEY;
 
 const image = readFileSync(path.join(__dirname, '../fixtures/prescription-sample.png'));
 let server: Server;
@@ -56,7 +57,7 @@ const tesseractDeps = (imageStructurer: ImageStructurer | null) => ({
 before(async () => {
   server = createApp().listen(0) as unknown as Server;
   await new Promise((resolve) => server.once('listening', resolve));
-  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
   users.owner = await register('owner');
   users.other = await register('other');
 });
@@ -75,7 +76,7 @@ test('upload returns at once; background OCR -> parse -> match finishes', { time
   const accepted = (await response.json()) as any;
   assert.equal(response.status, 202, JSON.stringify(accepted));
   assert.equal(accepted.status, 'uploaded');
-  assert.equal(accepted.statusUrl, `/prescriptions/${accepted.id}/status`);
+  assert.equal(accepted.statusUrl, `/api/v1/prescriptions/${accepted.id}/status`);
   prescriptionId = accepted.id;
 
   assert.equal(await waitUntilDone(prescriptionId, users.owner.token), 'normalized');

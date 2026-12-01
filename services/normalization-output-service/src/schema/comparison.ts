@@ -10,7 +10,12 @@ export const platformPriceSchema = z.object({
   priceUpdatedAt: z.string().optional(),
   sourceUrl: z.string().optional(),
   isCheapest: z.boolean(),
-  rankScore: z.number().min(0).max(100).optional()
+  inStock: z.boolean(),
+  unitPrice: z.number().optional(),
+  rankScore: z.number().min(0).max(100).optional(),
+  anomaly: z
+    .object({ score: z.number(), aboveCeiling: z.boolean(), explanation: z.string() })
+    .optional()
 });
 
 export const comparisonSchema = z.object({
@@ -27,7 +32,8 @@ export const comparisonSchema = z.object({
     rxRequired: z.boolean()
   }),
   prices: z.array(platformPriceSchema),
-  savingsVsHighest: z.number().nonnegative()
+  savingsVsHighest: z.number().nonnegative(),
+  nppa: z.object({ ceilingPerUnit: z.number(), isSample: z.boolean(), source: z.string() }).optional()
 });
 
 export type PlatformPrice = z.infer<typeof platformPriceSchema>;

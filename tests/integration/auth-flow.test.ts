@@ -25,7 +25,7 @@ async function call(path: string, init: { method?: string; body?: unknown; token
 before(async () => {
   server = createApp().listen(0) as unknown as Server;
   await new Promise((resolve) => server.once('listening', resolve));
-  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
 });
 
 after(async () => {

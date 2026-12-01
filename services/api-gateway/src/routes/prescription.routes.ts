@@ -1,18 +1,35 @@
-import { Router, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
-import rateLimit from 'express-rate-limit';
+import { Router, type RequestHandler } from 'express';
 import multer from 'multer';
+import { z } from 'zod';
 
-import { createPrescription, getPrescriptionForUser } from '@medcompare/persistence-service';
+import { checkInteractions, INTERACTION_DISCLAIMER } from '@medcompare/ai-enrichment-service';
+import { track } from '@medcompare/analytics-service';
+import {
+  createPrescription,
+  getMedicineById,
+  getPrescriptionForUser,
+  listCatalog,
+  listPrescriptionsForUser,
+  setItemMedicine
+} from '@medcompare/persistence-service';
 
 import { authenticate } from '../middleware/auth.middleware';
+import { handler, limiter, notFound, pathId } from '../middleware/http';
+import { summaryMap } from '../orchestrators/medicine-view';
 import { enqueuePrescription } from '../orchestrators/prescription-pipeline';
-
-export const prescriptionRoutes = Router();
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 class UnsupportedImageError extends Error {}
+
+// The declared type can lie, so the first bytes of the file are checked as well.
+export function looksLikeImage(bytes: Buffer): boolean {
+  const png = bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const webp = bytes.subarray(0, 4).toString('ascii') === 'RIFF' && bytes.subarray(8, 12).toString('ascii') === 'WEBP';
+  return png || jpeg || webp;
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -37,25 +54,13 @@ const acceptImage: RequestHandler = (req, res, next) => {
   });
 };
 
-const uploadLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { message: 'Too many uploads, try again later' }
-});
-
-function handler(fn: (req: Request, res: Response) => Promise<void>): RequestHandler {
-  return (req: Request, res: Response, next: NextFunction) => {
-    fn(req, res).catch(next);
-  };
-}
-
 async function prescriptionView(id: number, userId: number) {
   const found = await getPrescriptionForUser(id, userId);
   if (!found) return null;
   const { prescription: p, items } = found;
   const parsedLines = new Set(items.map((item) => item.rawLine));
+  const confirmed = items.filter((i) => i.medicineId !== null && i.matchStatus === 'matched').map((i) => i.medicineId!);
+  const medicines = await summaryMap(items.flatMap((i) => (i.medicineId === null ? [] : [i.medicineId])));
   return {
     id: p.id,
     status: p.status,
@@ -63,59 +68,84 @@ async function prescriptionView(id: number, userId: number) {
     error: p.error,
     ocr: { provider: p.ocrProvider, confidence: p.ocrConfidence },
     text: { raw: p.rawText, cleaned: p.cleanedText },
-    items: items.map(({ medicineId, medicineName, matchStatus, matchScore, id: _id, ...item }) => ({
+    items: items.map(({ medicineId, medicineName, matchStatus, matchScore, ...item }) => ({
       ...item,
-      match: { status: matchStatus, score: matchScore, medicineId, medicineName }
+      match: { status: matchStatus, score: matchScore, medicineId, medicineName },
+      medicine: medicineId === null ? null : medicines.get(medicineId)
     })),
-    unparsedLines: (p.cleanedText ?? '').split('\n').map((l) => l.trim()).filter((l) => l && !parsedLines.has(l))
+    unparsedLines: (p.cleanedText ?? '').split('\n').map((l) => l.trim()).filter((l) => l && !parsedLines.has(l)),
+    // Only confidently matched medicines are checked; doubtful ones are counted so the user knows.
+    interactions: confirmed.length ? await checkInteractions(await listCatalog(confirmed)) : [],
+    uncheckedItems: items.length - items.filter((i) => i.matchStatus === 'matched' && i.medicineId !== null).length,
+    disclaimer: INTERACTION_DISCLAIMER
   };
 }
 
-const parseId = (value: unknown) => {
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-};
+export function createPrescriptionRoutes(): Router {
+  const routes = Router();
 
-prescriptionRoutes.post(
-  '/prescriptions',
-  authenticate,
-  uploadLimiter,
-  acceptImage,
-  handler(async (req, res) => {
-    if (!req.file) {
-      res.status(400).json({ message: "No image file provided (form field name: 'image')" });
-      return;
-    }
-    const id = await createPrescription(req.auth!.userId);
-    void enqueuePrescription(id, req.file.buffer, req.file.mimetype);
-    res.status(202).json({ id, status: 'uploaded', statusUrl: `/prescriptions/${id}/status`, resultUrl: `/prescriptions/${id}` });
-  })
-);
+  routes.post(
+    '/prescriptions',
+    authenticate,
+    limiter(20),
+    acceptImage,
+    handler(async (req, res) => {
+      if (!req.file) {
+        res.status(400).json({ message: "No image file provided (form field name: 'image')" });
+        return;
+      }
+      if (!looksLikeImage(req.file.buffer)) {
+        res.status(415).json({ message: 'The file is not a readable PNG, JPEG or WebP image' });
+        return;
+      }
+      const id = await createPrescription(req.auth!.userId);
+      void enqueuePrescription(id, req.file.buffer, req.file.mimetype);
+      track({ type: 'prescription_upload', userId: req.auth!.userId, orgId: req.auth!.orgId });
+      res.status(202).json({ id, status: 'uploaded', statusUrl: `/api/v1/prescriptions/${id}/status`, resultUrl: `/api/v1/prescriptions/${id}` });
+    })
+  );
 
-prescriptionRoutes.get(
-  '/prescriptions/:id',
-  authenticate,
-  handler(async (req, res) => {
-    const id = parseId(req.params.id);
-    const view = id === null ? null : await prescriptionView(id, req.auth!.userId);
-    if (!view) {
-      res.status(404).json({ message: 'Prescription not found' });
-      return;
-    }
-    res.json(view);
-  })
-);
+  routes.get(
+    '/prescriptions',
+    authenticate,
+    handler(async (req, res) => {
+      const list = await listPrescriptionsForUser(req.auth!.userId);
+      res.json({ items: list.map((p) => ({ id: p.id, status: p.status, createdAt: p.createdAt })) });
+    })
+  );
 
-prescriptionRoutes.get(
-  '/prescriptions/:id/status',
-  authenticate,
-  handler(async (req, res) => {
-    const id = parseId(req.params.id);
-    const found = id === null ? null : await getPrescriptionForUser(id, req.auth!.userId);
-    if (!found) {
-      res.status(404).json({ message: 'Prescription not found' });
-      return;
-    }
-    res.json({ id: found.prescription.id, status: found.prescription.status });
-  })
-);
+  routes.get(
+    '/prescriptions/:id',
+    authenticate,
+    handler(async (req, res) => {
+      const view = await prescriptionView(pathId(req, 'id', 'Prescription'), req.auth!.userId);
+      if (!view) throw notFound('Prescription');
+      res.json(view);
+    })
+  );
+
+  routes.get(
+    '/prescriptions/:id/status',
+    authenticate,
+    handler(async (req, res) => {
+      const found = await getPrescriptionForUser(pathId(req, 'id', 'Prescription'), req.auth!.userId);
+      if (!found) throw notFound('Prescription');
+      res.json({ id: found.prescription.id, status: found.prescription.status });
+    })
+  );
+
+  routes.patch(
+    '/prescriptions/:id/items/:itemId',
+    authenticate,
+    handler(async (req, res) => {
+      const id = pathId(req, 'id', 'Prescription');
+      const itemId = pathId(req, 'itemId', 'Item');
+      const { medicineId } = z.object({ medicineId: z.number().int().positive() }).parse(req.body);
+      if (!(await getMedicineById(medicineId))) throw notFound('Medicine');
+      if (!(await setItemMedicine(id, itemId, req.auth!.userId, medicineId))) throw notFound('Item');
+      res.json(await prescriptionView(id, req.auth!.userId));
+    })
+  );
+
+  return routes;
+}

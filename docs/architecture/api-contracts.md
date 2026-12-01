@@ -1,147 +1,60 @@
-# API Contracts
+# API
 
-All endpoints below are exposed exclusively through `api-gateway`. No client calls an internal service directly. Unless noted, all endpoints require a valid JWT in the `Authorization: Bearer <token>` header (NFR-8).
+Base path `/api/v1`. JSON in and out. Every route except register, login, refresh and logout needs
+`Authorization: Bearer <access token>`.
 
-## Auth Routes (`auth.routes.ts`)
+Errors: `{ "error": { "code", "message", "requestId" }, "message", "issues"? }`.
 
-### `POST /api/v1/auth/register`
-No auth required.
-```json
-// Request
-{ "email": "string", "phone": "string", "password": "string" }
-// Response 201
-{ "userId": "uuid", "email": "string", "token": "jwt" }
-```
+## Accounts
 
-### `POST /api/v1/auth/login`
-No auth required.
-```json
-// Request
-{ "identifier": "email_or_phone", "password": "string" }
-// Response 200
-{ "token": "jwt", "expiresIn": 3600 }
-```
+| Method and path | Body | Result |
+|---|---|---|
+| POST `/auth/register` | `email, password, fullName?` | 201 `{ user, tokens }` |
+| POST `/auth/login` | `email, password` | `{ user, tokens }` |
+| POST `/auth/refresh` | `refreshToken` (single use) | new `{ user, tokens }` |
+| POST `/auth/logout` | `refreshToken` | 204 |
+| GET / PATCH `/auth/me` | `fullName?, phone?, notifyChannels?` | `{ user }` |
+| POST `/auth/password` | `currentPassword, newPassword` | 204 |
 
-### `GET /api/v1/auth/me`
-```json
-// Response 200
-{ "userId": "uuid", "email": "string", "phone": "string", "createdAt": "iso8601" }
-```
+## Medicines and safety
 
-## Prescription Routes (`prescription.routes.ts`)
+| Method and path | Notes |
+|---|---|
+| GET `/medicines?q=&form=&inStock=` | `{ items, suggestions }` |
+| GET `/medicines/trending` | `{ items }` |
+| GET `/medicines/:id` | medicine, prices (with anomaly flags), nppa, history, substitutes, interactions |
+| GET `/medicines/:id/substitutes` | same salt, strength, form and release type; cheaper only |
+| GET `/compare/:name` | fuzzy name lookup, unified comparison `{ source, match, data }` |
+| WS `/compare/stream` | send `{type:"auth",token}`, then `{type:"compare",query}`; receive `ready, match, comparison, platform, done` |
+| POST `/interactions/check` | `medicineIds?` or `names?` -> `{ interactions, checked, unresolved, disclaimer }` |
+| POST `/condition/search` | `symptoms, age, durationDays?, pregnantOrBreastfeeding?` -> `emergency`, `see_doctor` or `self_care` |
 
-### `POST /api/v1/prescriptions`
-Multipart upload.
-```json
-// Request: multipart/form-data { file: <image> }
-// Response 202 (async processing)
-{ "prescriptionId": "uuid", "status": "processing" }
-```
+## Prescriptions
 
-### `GET /api/v1/prescriptions/:id`
-```json
-// Response 200
-{
-  "prescriptionId": "uuid",
-  "status": "structured",
-  "items": [
-    { "rawText": "string", "drug": "string", "dosage": "string", "frequency": "string", "confidence": 0.94 }
-  ]
-}
-```
+| Method and path | Notes |
+|---|---|
+| POST `/prescriptions` | multipart field `image` (PNG, JPEG, WebP, 5 MB) -> 202 `{ id, status }` |
+| GET `/prescriptions`, `/prescriptions/:id`, `/prescriptions/:id/status` | own only; status ends at `normalized` or `failed` |
+| PATCH `/prescriptions/:id/items/:itemId` | `medicineId` confirms or corrects a line |
 
-### `GET /api/v1/prescriptions/:id/status`
-Polling endpoint for async OCR/structuring pipeline.
-```json
-// Response 200
-{ "status": "uploaded | ocr_processing | structuring | normalized | failed" }
-```
+## Tracking
 
-## Compare Routes (`compare.routes.ts`)
+| Method and path | Body |
+|---|---|
+| GET / POST `/watchlist`, PATCH / DELETE `/watchlist/:id` | `medicineId, targetPrice` |
+| GET `/alerts`, POST `/alerts/:id/read` | |
+| GET / POST `/refills`, PATCH / DELETE `/refills/:id` | `medicineId, intervalDays, nextReminderOn` |
+| POST `/track/click` | `medicineId, platformId` -> `{ url }` |
 
-### `GET /api/v1/compare?medicine={name}` or `?prescriptionItemId={id}`
-```json
-// Response 200 (initial snapshot; live updates via WebSocket, see below)
-{
-  "medicine": "string",
-  "canonicalSaltMatch": { "salt": "string", "confidence": 0.97 },
-  "results": [
-    {
-      "platform": "1mg | pharmeasy | netmeds | truemeds | apollo24x7",
-      "price": 120.50,
-      "mrp": 145.00,
-      "discount": 17,
-      "deliveryEstimate": "2 days",
-      "inStock": true,
-      "anomalyFlag": { "isAnomalous": true, "deviationFromNppa": 0.22, "explanation": "string (SHAP-derived)" },
-      "rankScore": 0.88
-    }
-  ],
-  "genericSubstitutes": [
-    { "name": "string", "saltMatchPct": 100, "trustScore": 0.91, "price": 45.00 }
-  ],
-  "interactionWarnings": [
-    { "pair": ["DrugA", "DrugB"], "severity": "moderate", "explanation": "string (guardrail-checked)" }
-  ]
-}
-```
+## Organisation and admin
 
-### `WS /api/v1/compare/stream?medicine={name}`
-Server pushes one event per platform as its result becomes available (FR-24).
-```json
-// Event
-{ "event": "platform_result", "platform": "1mg", "data": { "price": 120.50, "anomalyFlag": { } } }
-// Final event
-{ "event": "complete", "totalPlatforms": 5, "resolved": 5 }
-```
+| Method and path | Role |
+|---|---|
+| GET `/org/summary?orgId=&days=` | organisation admin, platform admin |
+| GET `/admin/dashboard`, GET/POST `/admin/catalog` | platform admin |
+| GET `/admin/users`, PATCH `/admin/users/:id` | platform admin |
+| GET/POST `/admin/organisations` | platform admin |
+| GET/POST `/admin/pharmacy-sources`, PATCH `/admin/pharmacy-sources/:slug`, POST `.../fetch` | platform admin |
+| GET `/admin/anomalies`, PATCH `/admin/anomalies/:id`, POST `/admin/alerts/run` | platform admin |
 
-## Interaction Routes (`interactions.routes.ts`)
-
-### `POST /api/v1/interactions/check`
-```json
-// Request
-{ "medicines": ["DrugA", "DrugB", "DrugC"] }
-// Response 200
-{
-  "warnings": [
-    { "pair": ["DrugA", "DrugB"], "severity": "high | moderate | low", "explanation": "string", "guardrailPassed": true }
-  ]
-}
-```
-
-## Watchlist Routes (`watchlist.routes.ts`)
-
-### `POST /api/v1/watchlist`
-```json
-// Request
-{ "medicine": "string", "targetPrice": 100.00 }
-// Response 201
-{ "watchlistId": "uuid", "medicine": "string", "targetPrice": 100.00, "status": "active" }
-```
-
-### `GET /api/v1/watchlist`
-```json
-// Response 200
-{ "items": [ { "watchlistId": "uuid", "medicine": "string", "targetPrice": 100.00, "currentPrice": 118.00, "status": "active" } ] }
-```
-
-### `DELETE /api/v1/watchlist/:id`
-```json
-// Response 204
-```
-
-## Error Format (all endpoints)
-
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR | NOT_FOUND | UNAUTHORIZED | UPSTREAM_TIMEOUT | RATE_LIMITED",
-    "message": "human-readable string",
-    "requestId": "uuid"
-  }
-}
-```
-
-## Versioning
-
-All routes are prefixed `/api/v1/`. Breaking changes will increment the version prefix rather than mutating existing response shapes, so the web app and any future mobile client can upgrade independently.
+Outside the base path: `/health`, `/ready`, `/metrics`.

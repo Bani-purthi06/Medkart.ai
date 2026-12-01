@@ -8,7 +8,13 @@
     "dev:gateway": "tsx services/api-gateway/src/main.ts",
     "dev:backend": "cd backend && tsx watch src/index.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --import tsx --test \"tests/**/*.test.ts\""
+    "test": "node --import tsx --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "db:setup": "tsx scripts/db/setup.ts",
+    "db:demo-prices": "tsx scripts/db/demo-prices.ts",
+    "create-admin": "tsx scripts/db/create-admin.ts",
+    "eval:anomaly": "tsx ai/evaluation/anomaly-eval.ts",
+    "dev:web": "cd apps/web && npx --no-install vite",
+    "test:e2e": "tsx tests/e2e/smoke.ts"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

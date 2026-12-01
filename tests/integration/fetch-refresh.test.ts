@@ -9,6 +9,7 @@ import { replacePlatformPrice } from '@medcompare/persistence-service';
 // Uses the local database only. A fake connector replaces the real 1mg one, so no website is ever contacted.
 const MEDICINE_ID = 1;
 let snapshot: Record<string, unknown>[] = [];
+const startedAt = new Date();
 
 before(async () => {
   snapshot = (await dbPool.query('SELECT * FROM prices WHERE medicine_id = $1', [MEDICINE_ID])).rows;
@@ -25,6 +26,8 @@ after(async () => {
       [row.medicine_id, row.platform_id, row.mrp, row.selling_price, row.pack_size, row.currency, row.fetched_at, row.source_url, row.delivery_eta]
     );
   }
+  // Remove the history points created by the test prices, including those from restoring them.
+  await dbPool.query('DELETE FROM price_history WHERE medicine_id = $1 AND (recorded_at >= $2 OR selling_price IN (77, 41))', [MEDICINE_ID, startedAt]);
   await dbPool.end();
 });
 

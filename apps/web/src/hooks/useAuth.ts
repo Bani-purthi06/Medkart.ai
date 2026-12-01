@@ -7,6 +7,7 @@ export function useAuth() {
     token,
     user,
     isAuthenticated: Boolean(token),
-    isAdmin: user?.role === "admin",
+    isAdmin: user?.role === "platform_admin",
+    isOrgViewer: user?.role === "org_admin" || user?.role === "platform_admin",
   };
 }

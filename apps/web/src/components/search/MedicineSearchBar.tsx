@@ -5,20 +5,25 @@ import { useNavigate } from "react-router-dom";
 import { searchMedicines } from "@/api/medicines";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { useAuth } from "@/hooks/useAuth";
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch";
+import { formatCurrency } from "@/utils/format";
 
 export function MedicineSearchBar({ initialQuery = "", autoFocus = false }: { initialQuery?: string; autoFocus?: boolean }) {
   const [query, setQuery] = useState(initialQuery);
+  const [open, setOpen] = useState(false);
   const debounced = useDebouncedSearch(query);
   const navigate = useNavigate();
-  const { data = [] } = useQuery({
+  const { isAuthenticated } = useAuth();
+  const { data } = useQuery({
     queryKey: ["medicine-suggestions", debounced],
-    queryFn: () => searchMedicines(debounced),
-    enabled: debounced.length > 1,
+    queryFn: () => searchMedicines(debounced, { track: false }),
+    enabled: isAuthenticated && debounced.trim().length > 1,
   });
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
+    setOpen(false);
     navigate(`/search?q=${encodeURIComponent(query.trim())}`);
   }
 
@@ -30,7 +35,11 @@ export function MedicineSearchBar({ initialQuery = "", autoFocus = false }: { in
           <Input
             autoFocus={autoFocus}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setOpen(true);
+            }}
+            onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
             placeholder="Search medicine or salt name"
             className="pl-10"
             aria-label="Search medicine or salt name"
@@ -40,9 +49,9 @@ export function MedicineSearchBar({ initialQuery = "", autoFocus = false }: { in
           Search
         </Button>
       </div>
-      {data.length > 0 && (
+      {open && debounced.trim().length > 1 && data && data.items.length > 0 && (
         <div className="absolute z-20 mt-2 w-full rounded-2xl border border-orange-100 bg-white p-2 shadow-soft">
-          {data.slice(0, 5).map((medicine) => (
+          {data.items.slice(0, 5).map((medicine) => (
             <button
               key={medicine.id}
               type="button"
@@ -53,7 +62,9 @@ export function MedicineSearchBar({ initialQuery = "", autoFocus = false }: { in
                 <span className="block text-sm font-semibold text-ink">{medicine.medicineName}</span>
                 <span className="text-xs text-slate-500">{medicine.salts.map((salt) => salt.saltName).join(", ")}</span>
               </span>
-              <span className="text-sm font-bold text-mint">from Rs {medicine.lowestPrice}</span>
+              {medicine.lowestPrice !== null && (
+                <span className="text-sm font-bold text-mint">from {formatCurrency(medicine.lowestPrice)}</span>
+              )}
             </button>
           ))}
         </div>

@@ -1,18 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getWatchlist } from "@/api/watchlist";
+import { errorMessage } from "@/api/client";
+import { getWatchlist, removeFromWatchlist, updateTarget } from "@/api/watchlist";
 import { useUiStore } from "@/store/uiStore";
 
 export function useWatchlist() {
   const queryClient = useQueryClient();
   const addToast = useUiStore((state) => state.addToast);
   const query = useQuery({ queryKey: ["watchlist"], queryFn: getWatchlist });
+  const done = (message: string) => () => {
+    addToast({ tone: "success", message });
+    queryClient.invalidateQueries({ queryKey: ["watchlist"] });
+    queryClient.invalidateQueries({ queryKey: ["alerts"] });
+  };
+  const failed = (error: unknown) => addToast({ tone: "error", message: errorMessage(error) });
   const saveTarget = useMutation({
-    mutationFn: async (_values: { medicineId: number; targetPrice: number }) => true,
-    onSuccess: () => {
-      addToast({ tone: "success", message: "Watchlist target saved" });
-      queryClient.invalidateQueries({ queryKey: ["watchlist"] });
-    },
-    onError: () => addToast({ tone: "error", message: "Could not save target price" }),
+    mutationFn: (values: { id: number; targetPrice: number }) => updateTarget(values.id, values.targetPrice),
+    onSuccess: done("Target price updated"),
+    onError: failed,
   });
-  return { ...query, saveTarget };
+  const remove = useMutation({ mutationFn: removeFromWatchlist, onSuccess: done("Removed from watchlist"), onError: failed });
+  return { ...query, saveTarget, remove };
 }

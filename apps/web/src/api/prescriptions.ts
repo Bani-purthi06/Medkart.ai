@@ -1,13 +1,16 @@
-import { prescription } from "@/lib/mockData";
+import type { Prescription, PrescriptionStatus } from "@/types";
+import { apiClient } from "./client";
 
-const wait = (ms = 600) => new Promise((resolve) => setTimeout(resolve, ms));
-
-export async function uploadPrescription() {
-  await wait();
-  return { id: prescription.id };
+export async function uploadPrescription(file: File) {
+  const form = new FormData();
+  form.append("image", file);
+  return (await apiClient.post<{ id: number; status: PrescriptionStatus }>("/prescriptions", form)).data;
 }
 
-export async function getPrescription(id: number) {
-  await wait();
-  return { ...prescription, id };
-}
+export const getPrescription = async (id: number) => (await apiClient.get<Prescription>(`/prescriptions/${id}`)).data;
+
+export const listPrescriptions = async () =>
+  (await apiClient.get<{ items: { id: number; status: PrescriptionStatus; createdAt: string }[] }>("/prescriptions")).data.items;
+
+export const setItemMedicine = async (prescriptionId: number, itemId: number, medicineId: number) =>
+  (await apiClient.patch<Prescription>(`/prescriptions/${prescriptionId}/items/${itemId}`, { medicineId })).data;

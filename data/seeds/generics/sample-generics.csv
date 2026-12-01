@@ -1,0 +1,10 @@
+medicine_name,brand_name,manufacturer,salt,strength,dosage_form,rx_required,use_case,pack_size,mrp,selling_price,platform_slug
+Generic Paracetamol 650 Tablet,SampleGen P650,Sample Generics,Paracetamol,650 mg,Tablet,yes,Fever and mild to moderate pain,10 tablets,20,14,1mg
+Generic Paracetamol 650 Tablet,SampleGen P650,Sample Generics,Paracetamol,650 mg,Tablet,yes,Fever and mild to moderate pain,10 tablets,20,15,pharmeasy
+Generic Metformin 500 Tablet,SampleGen M500,Sample Generics,Metformin Hydrochloride,500 mg,Tablet,yes,Type 2 diabetes,10 tablets,32,22,1mg
+Generic Metformin 500 Tablet,SampleGen M500,Sample Generics,Metformin Hydrochloride,500 mg,Tablet,yes,Type 2 diabetes,10 tablets,32,24,netmeds
+Generic Pantoprazole 40 Tablet,SampleGen Z40,Sample Generics,Pantoprazole Sodium,40 mg,Tablet,yes,Acidity and acid reflux,10 tablets,60,38,truemeds
+Generic Atorvastatin 10 Tablet,SampleGen A10,Sample Generics,Atorvastatin Calcium,10 mg,Tablet,yes,High cholesterol,10 tablets,55,34,pharmeasy
+ORS Powder Sachet,SampleGen ORS,Sample Generics,Oral Rehydration Salts,21.8 g,Sachet,no,Dehydration from loose motions or vomiting,1 sachet,22,19,1mg
+Antacid Oral Gel,SampleGen Antacid,Sample Generics,Aluminium and Magnesium Hydroxide,170 ml,Syrup,no,Heartburn and indigestion,1 bottle,110,92,pharmeasy
+Cough Lozenges,SampleGen Lozenge,Sample Generics,Menthol,5 mg,Lozenge,no,Throat irritation,10 lozenges,30,26,netmeds

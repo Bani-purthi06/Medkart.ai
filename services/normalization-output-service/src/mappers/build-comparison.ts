@@ -28,13 +28,16 @@ export function buildComparison({ medicine, salts, rxStatus, prices, platforms }
         deliveryEta: price.deliveryEta,
         priceUpdatedAt: price.fetchedAt,
         sourceUrl: price.sourceUrl,
-        isCheapest: false
+        isCheapest: false,
+        inStock: price.inStock !== false
       };
     })
     .sort((a, b) => a.sellingPrice - b.sellingPrice);
 
-  if (rows.length > 0) rows[0].isCheapest = true;
-  const highest = rows.length > 0 ? rows[rows.length - 1].sellingPrice : 0;
+  // Only something you can actually buy counts as cheapest or as a saving.
+  const available = rows.filter((row) => row.inStock);
+  if (available.length > 0) available[0].isCheapest = true;
+  const highest = available.length > 0 ? available[available.length - 1].sellingPrice : 0;
 
   return {
     medicine: {
@@ -50,6 +53,6 @@ export function buildComparison({ medicine, salts, rxStatus, prices, platforms }
       rxRequired: rxStatus === 'rx_required'
     },
     prices: rows,
-    savingsVsHighest: rows.length > 0 ? round2(highest - rows[0].sellingPrice) : 0
+    savingsVsHighest: available.length > 0 ? round2(highest - available[0].sellingPrice) : 0
   };
 }

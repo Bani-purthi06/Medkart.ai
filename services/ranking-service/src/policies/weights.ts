@@ -6,6 +6,11 @@ export const RANKING_WEIGHTS = {
   anomalyPenalty: 20,
   // Full penalty once a price is FRESH_HOURS + STALE_RAMP_HOURS old.
   stalenessPenalty: 10,
+  // Full penalty at SLOW_DELIVERY_DAYS or more.
+  deliveryPenalty: 5,
+  SLOW_DELIVERY_DAYS: 5,
+  // Out-of-stock listings fall to the bottom.
+  outOfStockPenalty: 60,
   FRESH_HOURS: 24,
   STALE_RAMP_HOURS: 48,
   // Used until per-platform trust scores exist.

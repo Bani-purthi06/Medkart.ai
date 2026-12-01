@@ -1,28 +1,78 @@
+# Development (database and Redis only):   docker compose up -d
+# Whole app on http://localhost:8080:      docker compose --profile app up -d --build
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://medcompare:${POSTGRES_PASSWORD:-medcompare}@postgres:5432/medcompare
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:-}
+  CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:8080}
+  TRUST_PROXY: "1"
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
+  LIVE_FETCH_ENABLED: ${LIVE_FETCH_ENABLED:-false}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
+
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: medcompare-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: medcompare
-      POSTGRES_PASSWORD: medcompare
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medcompare}
       POSTGRES_DB: medcompare
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/postgres:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medcompare"]
+      interval: 5s
+      retries: 20
 
   redis:
     image: redis:7-alpine
-    container_name: medcompare-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    profiles: ["app"]
+    build: { context: ., dockerfile: infra/docker/api-gateway.Dockerfile }
+    command: ["node", "--import", "tsx", "scripts/db/setup.ts"]
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    profiles: ["app"]
+    build: { context: ., dockerfile: infra/docker/api-gateway.Dockerfile }
+    restart: unless-stopped
+    environment: *api-env
+    volumes:
+      - ocr_cache:/app/.cache
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    profiles: ["app"]
+    build: { context: ., dockerfile: infra/docker/web.Dockerfile }
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
 
 volumes:
   postgres_data:
   redis_data:
+  ocr_cache:

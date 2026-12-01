@@ -45,3 +45,16 @@ This document defines how success is measured for Medkart.ai's two core problems
 ## Reporting Format
 
 Each iteration's evaluation results should report: metric value, baseline value, delta, and sample size (n listings / n interaction pairs / n pilot participants), so that improvements are traceable across iterations rather than reported as a single final number with no trend.
+
+## Product metrics (admin and organisation reports)
+
+| Metric | Definition |
+|---|---|
+| Traffic | Count of search, comparison view, click-out, prescription upload and symptom search events, and distinct users, in the period |
+| Conversion rate | Pharmacy click-outs divided by comparison views, as a percentage |
+| Savings (estimated) | Per click-out: highest in-stock price for that medicine minus the price clicked, summed. A click is not a verified purchase |
+
+## Current anomaly results
+
+See `ai/evaluation/anomaly-report.md` (`npm run eval:anomaly`). The listings are generated, so the numbers show the
+method behaves as designed, not its accuracy on real pharmacy data.

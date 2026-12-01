@@ -15,6 +15,10 @@ import { PrescriptionReviewPage } from "@/pages/PrescriptionReviewPage";
 import { WatchlistPage } from "@/pages/WatchlistPage";
 import { AlertsPage } from "@/pages/AlertsPage";
 import { ProfilePage } from "@/pages/ProfilePage";
+import { ConditionSearchPage } from "@/features/condition-search/ConditionSearchPage";
+import { InteractionCheckPage } from "@/features/interaction-warnings/InteractionCheckPage";
+import { OrgPortalPage } from "@/features/org-portal/OrgPortalPage";
+import { RefillRemindersPage } from "@/features/refill-reminders/RefillRemindersPage";
 import { AdminCatalogPage, AdminDashboardPage, AdminScrapersPage, AdminUsersPage } from "@/pages/AdminPages";
 
 export default function App() {
@@ -28,8 +32,12 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<NewLoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/search" element={<SearchPage />} />
-        <Route path="/medicine/:id" element={<MedicineDetailPage />} />
+        <Route path="/search" element={<AuthGuard><SearchPage /></AuthGuard>} />
+        <Route path="/medicine/:id" element={<AuthGuard><MedicineDetailPage /></AuthGuard>} />
+        <Route path="/symptoms" element={<AuthGuard><ConditionSearchPage /></AuthGuard>} />
+        <Route path="/interactions" element={<AuthGuard><InteractionCheckPage /></AuthGuard>} />
+        <Route path="/refills" element={<AuthGuard><RefillRemindersPage /></AuthGuard>} />
+        <Route path="/org" element={<AuthGuard orgOnly><OrgPortalPage /></AuthGuard>} />
         <Route path="/prescription/upload" element={<AuthGuard><PrescriptionUploadPage /></AuthGuard>} />
         <Route path="/prescription/:id" element={<AuthGuard><PrescriptionReviewPage /></AuthGuard>} />
         <Route path="/watchlist" element={<AuthGuard><WatchlistPage /></AuthGuard>} />

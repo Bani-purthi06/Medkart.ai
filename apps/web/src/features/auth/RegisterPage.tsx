@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
-import { registerUser } from "@/api/auth";
+import { registerUser, updateProfile } from "@/api/auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FeatureCarousel } from "@/components/FeatureCarousel";
@@ -28,7 +28,11 @@ const registerSchema = z
     fullName: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Please enter a valid email"),
     phone: z.string().min(8, "Phone must be at least 8 digits"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters")
+      .regex(/[A-Za-z]/, "Include at least one letter")
+      .regex(/\d/, "Include at least one number"),
     confirm: z.string().min(6, "Please confirm your password"),
     terms: z.literal(true, {
       errorMap: () => ({ message: "You must agree to the terms" }),
@@ -59,13 +63,10 @@ export function RegisterPage() {
     setError("");
     setLoading(true);
     try {
-      const response = await registerUser({
-        fullName: data.fullName,
-        email: data.email,
-        phone: data.phone,
-        password: data.password,
-      });
-      login(response.token, response.user);
+      const response = await registerUser({ fullName: data.fullName, email: data.email, password: data.password });
+      login(response.tokens, response.user);
+      // The account exists even if saving the phone number fails; it can be added later in the profile.
+      await updateProfile({ phone: data.phone }).catch(() => undefined);
       const from = (location.state as { from?: string } | null)?.from ?? "/search";
       navigate(from, { replace: true });
     } catch (err) {
@@ -283,7 +284,7 @@ export function RegisterPage() {
               </div>
               <h2 className="text-3xl font-black text-ink">Medkart.ai</h2>
               <p className="text-lg font-semibold text-orange-600">AI-Powered Medicine Price Comparison</p>
-              <p className="text-sm text-slate-600 italic">Join thousands of patients saving money on medicines.</p>
+              <p className="text-sm text-slate-600 italic">Compare medicine prices and check safety before you buy.</p>
             </div>
 
             {/* Feature Carousel */}

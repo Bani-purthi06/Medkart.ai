@@ -140,3 +140,23 @@ export async function getPrescriptionForUser(
   );
   return { prescription: mapPrescription(found.rows[0]), items: items.rows.map(mapItem) };
 }
+
+export async function listPrescriptionsForUser(userId: number): Promise<PrescriptionRecord[]> {
+  const result = await dbPool.query('SELECT * FROM prescriptions WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50', [userId]);
+  return result.rows.map(mapPrescription);
+}
+
+// Lets the owner confirm or correct which medicine a line refers to.
+export async function setItemMedicine(prescriptionId: number, itemId: number, userId: number, medicineId: number): Promise<boolean> {
+  const result = await dbPool.query(
+    `UPDATE prescription_items i SET medicine_id = $4, match_status = 'matched', match_score = 100 FROM prescriptions p
+     WHERE i.id = $2 AND i.prescription_id = $1 AND p.id = i.prescription_id AND p.user_id = $3`,
+    [prescriptionId, itemId, userId, medicineId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+export async function logNormalization(query: string, medicineId: number | null, status: string, score: number): Promise<void> {
+  await dbPool.query('INSERT INTO normalization_logs (query, medicine_id, status, score) VALUES ($1, $2, $3, $4)', [query.slice(0, 200), medicineId, status, score]);
+}
+

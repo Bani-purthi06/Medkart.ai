@@ -46,6 +46,7 @@ export interface Price {
   fetchedAt?: string;
   sourceUrl?: string;
   deliveryEta?: string;
+  inStock?: boolean;
 }
 
 export type Role = 'customer' | 'org_admin' | 'platform_admin';

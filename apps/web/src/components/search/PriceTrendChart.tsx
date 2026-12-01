@@ -18,7 +18,9 @@ const colors = ["#15A377", "#2378C8", "#F15B5B", "#E9A23B"];
 export function PriceTrendChart({ data }: { data: PricePoint[] }) {
   const [range, setRange] = useState<"30" | "90">("30");
   const [hidden, setHidden] = useState<string[]>([]);
-  const platforms = useMemo(() => Object.keys(data[0] ?? {}).filter((key) => key !== "date"), [data]);
+  const platforms = useMemo(() => [...new Set(data.flatMap((row) => Object.keys(row)))].filter((key) => key !== "date"), [data]);
+  const since = new Date(Date.now() - Number(range) * 86_400_000).toISOString().slice(0, 10);
+  const visible = data.filter((row) => row.date >= since);
 
   if (!data.length) {
     return (
@@ -39,7 +41,7 @@ export function PriceTrendChart({ data }: { data: PricePoint[] }) {
       </div>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data}>
+          <LineChart data={visible}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis dataKey="date" />
             <YAxis />
@@ -62,6 +64,7 @@ export function PriceTrendChart({ data }: { data: PricePoint[] }) {
                 strokeWidth={3}
                 hide={hidden.includes(platform)}
                 dot={{ r: 3 }}
+                connectNulls
               />
             ))}
           </LineChart>

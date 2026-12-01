@@ -6,6 +6,17 @@ export interface RankInput {
   trustScore?: number;
   anomalyScore?: number;
   priceAgeHours?: number;
+  inStock?: boolean;
+  deliveryEta?: string;
+}
+
+// Rough days to delivery from text such as "Today", "Tomorrow" or "2-3 days". Unknown is null.
+export function deliveryDays(eta: string | undefined): number | null {
+  if (!eta) return null;
+  if (/today|same day|hour|min/i.test(eta)) return 0;
+  if (/tomorrow|next day/i.test(eta)) return 1;
+  const days = eta.match(/(\d+)\s*day/i);
+  return days ? Number(days[1]) : null;
 }
 
 export function computeRankScore(input: RankInput): number {
@@ -17,6 +28,8 @@ export function computeRankScore(input: RankInput): number {
     (input.trustScore ?? W.DEFAULT_TRUST) -
     Math.min(1, pricePenalty) * W.pricePenalty -
     anomalyPenalty * W.anomalyPenalty -
-    staleness * W.stalenessPenalty;
+    staleness * W.stalenessPenalty -
+    Math.min(1, (deliveryDays(input.deliveryEta) ?? 0) / W.SLOW_DELIVERY_DAYS) * W.deliveryPenalty -
+    (input.inStock === false ? W.outOfStockPenalty : 0);
   return Math.round(Math.min(100, Math.max(0, score)));
 }

@@ -11,7 +11,7 @@ export function DrugInteractionWarningBanner({ interactions }: { interactions: D
       <button className="focus-ring flex w-full items-center justify-between rounded text-left" onClick={() => setOpen(!open)}>
         <span className="flex items-center gap-2 font-bold text-amber-700">
           <AlertTriangle className="size-5" />
-          Drug interaction warning
+          Drug interaction warning ({interactions.length})
         </span>
         <span className="text-sm text-slate-500">{open ? "Hide" : "Show"}</span>
       </button>

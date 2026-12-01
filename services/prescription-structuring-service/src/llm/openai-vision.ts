@@ -40,8 +40,10 @@ export function openAiConfigured(): boolean {
   return Boolean(process.env.OPENAI_API_KEY);
 }
 
-export function openAiVisionStructurer(options: { model?: string; create?: ChatCreate } = {}): ImageStructurer {
+// "provider" names the service in results and errors; other OpenAI-compatible services pass their own.
+export function openAiVisionStructurer(options: { model?: string; create?: ChatCreate; provider?: string } = {}): ImageStructurer {
   const model = options.model ?? process.env.OPENAI_MODEL ?? 'gpt-4.1-mini';
+  const provider = options.provider ?? 'openai';
   const create: ChatCreate =
     options.create ??
     (() => {
@@ -50,7 +52,7 @@ export function openAiVisionStructurer(options: { model?: string; create?: ChatC
     })();
 
   return {
-    name: `openai:${model}`,
+    name: `${provider}:${model}`,
     async structureImage(image, mimeType) {
       const response = await create({
         model,
@@ -69,15 +71,15 @@ export function openAiVisionStructurer(options: { model?: string; create?: ChatC
       });
 
       const message = response.choices[0]?.message;
-      if (!message) throw new Error('OpenAI returned no answer');
-      if (message.refusal) throw new Error(`OpenAI refused: ${message.refusal}`);
-      if (!message.content) throw new Error('OpenAI returned an empty answer');
+      if (!message) throw new Error(`${provider} returned no answer`);
+      if (message.refusal) throw new Error(`${provider} refused: ${message.refusal}`);
+      if (!message.content) throw new Error(`${provider} returned an empty answer`);
 
       let parsed: { transcription: string[]; items: LlmItem[] };
       try {
         parsed = JSON.parse(message.content);
       } catch {
-        throw new Error('OpenAI returned invalid JSON');
+        throw new Error(`${provider} returned invalid JSON`);
       }
 
       const transcription = parsed.transcription.map((line) => line.trim()).filter(Boolean);
@@ -105,7 +107,7 @@ export function openAiVisionStructurer(options: { model?: string; create?: ChatC
         ? Math.round((result.items.reduce((sum, i) => sum + i.confidence, 0) / result.items.length) * 10000) / 100
         : null;
 
-      return { provider: `openai:${model}`, transcription: transcription.join('\n'), confidence, result };
+      return { provider: `${provider}:${model}`, transcription: transcription.join('\n'), confidence, result };
     }
   };
 }

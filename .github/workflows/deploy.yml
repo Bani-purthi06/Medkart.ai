@@ -1,0 +1,34 @@
+# Run by hand (Actions tab > Publish images). Builds the two images and pushes them to GitHub's registry.
+name: Publish images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [api-gateway, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image name (must be lowercase)
+        id: name
+        run: echo "repo=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/${{ matrix.image }}.Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ steps.name.outputs.repo }}/${{ matrix.image }}:latest
+            ghcr.io/${{ steps.name.outputs.repo }}/${{ matrix.image }}:${{ github.sha }}
